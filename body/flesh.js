@@ -5,6 +5,9 @@
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,F64=n=>new Float64Array(n),I32=n=>new Int32Array(n);
 const mul3=(a,b)=>{const o=[0,0,0,0,0,0,0,0,0];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return o},
 turn3=(x,y,z)=>{const t=Math.hypot(x,y,z);if(t<1e-12)return[1,0,0,0,1,0,0,0,1];x/=t;y/=t;z/=t;const S=Math.sin(t),C=1-Math.cos(t);return[1-C*(y*y+z*z),-S*z+C*x*y,S*y+C*x*z,S*z+C*x*y,1-C*(x*x+z*z),-S*x+C*y*z,-S*y+C*x*z,S*x+C*y*z,1-C*(x*x+y*y)]};
+/* where two straight lengths come nearest: how far along each, and how far apart */
+const near=(a,b,c,d)=>{const t=x=>x<0?0:x>1?1:x,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-c[0],vy=d[1]-c[1],vz=d[2]-c[2],wx=a[0]-c[0],wy=a[1]-c[1],wz=a[2]-c[2],A=ux*ux+uy*uy+uz*uz,E=vx*vx+vy*vy+vz*vz,B=ux*vx+uy*vy+uz*vz,C=ux*wx+uy*wy+uz*wz,F=vx*wx+vy*wy+vz*wz,q=A*E-B*B;let S,T;if(E<1e-12){T=0;S=t(-C/A)}else{S=q>1e-6*A*E?t((B*F-C*E)/q):.5;T=(B*S+F)/E;if(T<0){T=0;S=t(-C/A)}else if(T>1){T=1;S=t((B-C)/A)}}
+  const x=wx+ux*S-vx*T,y=wy+uy*S-vy*T,z=wz+uz*S-vz*T;return[S,T,Math.sqrt(x*x+y*y+z*z)]};
 class Flesh{
 constructor(o){
   const s=this,m=o.meta;s.o=o;s.joints=m.joints;s.units=m.units;s.segments=m.segments;s.nj=m.nj;s.nu=m.nu;s.ns=m.ns;s.n=s.nj+6;s.dt=1/120;s.g=-9.81;s.floor=m.floor;
@@ -94,26 +97,50 @@ step(){const s=this,{dt,nj,nu,n,a,e,F,fl,L0,es,ej,ep,r,G,C,hold,k,d,q,v,lim,ksto
   s.ground(A,b);
   for(let j=0;j<nj;j++)q[j]+=dt*v[j];s.drift(dt);
   s.speeds(v,sp);let pw=0;for(let u=0;u<nu;u++){const T=a[u]*F[u]*fl[u];s.tension[u]=T*(1-clamp(sp[u]/(4.8*L0[u]),-.5,1))}s.time+=dt;s.mech()}
-/* flesh has thickness: an arm that reaches the body's own hip, thigh or waist is held at the surface and pushes back on it, and so do the legs against each other */
+/* an arm cannot go into anything it can reach: hips, waist, ribs, chest, neck, head, thighs, shins, feet, and the other arm. A leg cannot go into the belly, ribs, chest, neck or head, nor a shin or foot into the hips. All of it is round lengths, as thick as the flesh is there. Each length is held off by the deepest place on every bone it presses into, and both sides feel the push */
+reach(body){const s=this,{head,chain}=s,cap=([g,p,r0,q,r1],e)=>{const n=s.bone(g,e),h=a=>[a[0]*e-head[n*3],a[1]-head[n*3+1],a[2]-head[n*3+2]],o=h(p),u=h(q);return{g:n,name:g,e,r0,r1,o,u,p:[p[0]*e,p[1],p[2]],q:[q[0]*e,q[1],q[2]]}},both=l=>[1,-1].map(e=>l.map(c=>cap(c,e)));
+  const arm=both([['Humerus',[0.1801,0.0332,1.2446],0.041,[0.2113,0.0202,1.0452],0.0361],['Radius',[0.2163,0.0161,1.0277],0.0422,[0.2525,-0.0403,0.8448],0.0296],['Hand',[0.2521,-0.0506,0.8288],0.024,[0.2552,-0.0865,0.7696],0.022],['Hand',[0.2552,-0.0917,0.7561],0.018,[0.2533,-0.1207,0.6888],0.012],['Hand',[0.2401,-0.097,0.8128],0.015,[0.2202,-0.1418,0.771],0.01]]),
+    low=both([['Tibia',[0.0724,0.0098,0.4815],0.054,[0.0834,0.0542,0.3686],0.0593],['Tibia',[0.0834,0.0542,0.3686],0.0593,[0.0795,0.0541,0.1221],0.0318],['Foot',[0.0888,0.0718,0.0336],0.0285,[0.1012,-0.0837,0.0196],0.019],['Foot',[0.1085,0.0267,0.0301],0.0266,[0.1498,-0.0736,0.0179],0.018]]).flat(),
+    thigh=both([['Femur',[0.0774,-0.0007,0.8261],0.0877,[0.0848,-0.0085,0.6985],0.0889],['Femur',[0.0848,-0.0085,0.6985],0.0889,[0.0755,0.0033,0.5348],0.0607]]),
+    trunk=[['Pelvis',[0.0589,0.011,0.9104],0.1163,[-0.0589,0.011,0.9104],0.1163],['L3',[0.0228,-0.0309,1.0487],0.081,[-0.0228,-0.0309,1.0487],0.081]].map(c=>cap(c,1)),
+    top=[['T10',[0.0311,-0.0236,1.151],0.1028,[-0.0311,-0.0236,1.151],0.1028],['T6',[0.0623,0.0343,1.2641],0.0987,[-0.0623,0.0343,1.2641],0.0987],['Sternum',[0.0675,-0.0899,1.2198],0.0831,[-0.0675,-0.0899,1.2198],0.0831],['C4',[0.0041,0.002,1.4274],0.0519,[-0.0041,0.002,1.4274],0.0519],['Skull',[0.013,0.0014,1.5604],0.0886,[-0.013,0.0014,1.5604],0.0886]].map(c=>cap(c,1)),
+    hips=body.map(a=>({g:a.g,name:'hips',r0:a.r,r1:a.r,o:a.o,u:a.o,p:a.o.map((v,c)=>v+head[a.g*3+c]),q:a.o.map((v,c)=>v+head[a.g*3+c])}));
+  const all=[...arm[0],...arm[1],...low,...top,...hips,...thigh.flat(),...trunk],pairs=[],add=(a,w)=>{const[S,T,l]=near(a.p,a.q,w.p,w.q),e=a.r0+(a.r1-a.r0)*S+w.r0+(w.r1-w.r0)*T-l,x=chain[a.g],y=chain[w.g];return{w,room:e>0?e+.002:0,ca:I32(x.filter(d=>!y.includes(d)).length).map((_,i)=>x.filter(d=>!y.includes(d))[i]),cb:I32(y.filter(d=>!x.includes(d)).length).map((_,i)=>y.filter(d=>!x.includes(d))[i])}};
+  // how near each may come: to the skin, or as near as it already is when the arms hang down
+  arm.forEach((l,k)=>l.forEach(a=>{const by=new Map(),put=w=>{const h=add(a,w);by.has(w.g)?by.get(w.g).push(h):by.set(w.g,[h])};for(const w of[...hips,...top,...low])put(w);if(k===0)for(const w of arm[1])put(w);if(a.name==='Hand')put(l[0]);pairs.push([a,[...by.values()]])}));
+  // the thigh's upper half starts at the belly, so it is only held off by the waist, ribs and chest in front. T10 is the ribs, T6 the chest behind
+  const[pelvis,waist]=trunk,[ribs,behind,front,neck,skull]=top;for(const[l,m]of[...thigh.flatMap(t=>[[t[0],[waist,ribs,front]],[t[1],[waist,ribs,behind,front,skull]]]),...low.map(a=>[a,[pelvis,waist,ribs,behind,front,neck,skull]])])pairs.push([l,m.map(w=>[add(l,w)])]);
+  waist.soft=true;
+  return{all,pairs}}
+keepoff(A,b){const s=this,{n,dt,P,R,V0,Ax,v,pos}=s,{all,pairs}=s.br.arms,row=s.br.row,firm=25000,D=100;
+  for(const a of all){const B=a.g*9,h=a.g*3;for(let c=0;c<3;c++){const m=B+c*3;a.p[c]=P[h+c]+R[m]*a.o[0]+R[m+1]*a.o[1]+R[m+2]*a.o[2];a.q[c]=P[h+c]+R[m]*a.u[0]+R[m+1]*a.u[1]+R[m+2]*a.u[2]}}
+  for(const[a,bones]of pairs)for(const l of bones){let best=0,o=null,S=0,T=0,L=0;for(const h of l){const w=h.w,[x,y,z]=near(a.p,a.q,w.p,w.q),e=a.r0+(a.r1-a.r0)*x+w.r0+(w.r1-w.r0)*y-z-h.room;if(e>best&&z>1e-5){best=e;o=h;S=x;T=y;L=z}}if(!o)continue;
+    const w=o.w,{ca,cb}=o,at=[0,1,2].map(c=>a.p[c]+(a.q[c]-a.p[c])*S),[nx,ny,nz]=at.map((x,c)=>(x-w.p[c]-(w.q[c]-w.p[c])*T)/L),m=a.r0+(a.r1-a.r0)*S-(best+o.room)*.5,px=at[0]-nx*m,py=at[1]-ny*m,pz=at[2]-nz*m;
+    const go=d=>{const k=d*3;return nx*(V0[k]+Ax[k+1]*pz-Ax[k+2]*py)+ny*(V0[k+1]+Ax[k+2]*px-Ax[k]*pz)+nz*(V0[k+2]+Ax[k]*py-Ax[k+1]*px)};let va=0,vb=0;for(const d of ca)va+=(row[d]=go(d))*v[d];for(const d of cb)vb+=(row[d]=go(d))*v[d];
+    // what was already deep inside is eased out, not thrown out
+    // a belly is soft: it gives easily at first, and less and less the deeper it is pressed. Everything else has bone close under it
+    const x=Math.min(best,w.soft?.06:.03),push=w.soft?5000*x*(1+x/.03):firm*x,H=(w.soft?5000*(1+x/.015):firm)*dt+D;const F=push-D*(va-vb);if(F<=0)continue;s.touching++;s.touched(a.g,w.g,px,py,pz,F);
+    const side=(m,f)=>{for(let i=0;i<m.length;i++){const d=m[i],u=pos[d];b[d]+=dt*f*row[d];for(let j=0;j<=i;j++){const e=m[j],q=pos[e],t=dt*H*row[d]*row[e];u>=q?A[u*n+q]+=t:A[q*n+u]+=t}}};side(ca,push+H*vb);side(cb,-push+H*va)}}
+/* for whoever has a skin to feel it with: these two parts press on each other, here, this hard */
+untouched(){}
+touched(){}
+/* the legs hold each other off in the same way */
 brush(A,b){const s=this,{n,dt,R,P,V0,Ax,head,v,pos}=s;
   if(!s.br){const mk=(l,both)=>l.flatMap(([g,x,y,z,r])=>(both?[1,-1]:[1]).map(e=>({g:s.bone(g,e),e,r,o:[x*e,y,z],p:F64(3)})));
-    const body=mk([['L1',0.0208,-0.0178,1.1067,0.0914],['L3',0.0156,-0.0278,1.0585,0.0852],['L5',0.0311,-0.0177,1.0086,0.1039],['Pelvis',0.0491,0,0.9595,0.1257],['Pelvis',0.0687,0,0.9104,0.1215],['Femur',0.0761,-0.0001,0.8625,0.1372],['Femur',0.0786,-0.0009,0.817,0.1361],['Femur',0.0788,-0.0017,0.7715,0.1327],['Femur',0.079,-0.0025,0.7259,0.1147],['Femur',0.0792,-0.0032,0.6804,0.0945],['Femur',0.0795,-0.004,0.6349,0.0787],['Femur',0.0797,-0.0025,0.5894,0.0686],['Femur',0.0777,0.0023,0.5439,0.0596],['Femur',0.0756,0.0049,0.4984,0.0574]],true),
-      arm=mk([['Ulna',0.2238,0.0116,0.9694,0.0422],['Ulna',0.236,-0.009,0.92,0.0387],['Radius',0.2505,-0.0378,0.8767,0.033],['Hand',0.2541,-0.0527,0.8236,0.023],['Hand',0.2572,-0.0874,0.7789,0.02],['Hand',0.2342,-0.1113,0.7971,0.017],['Hand',0.2163,-0.1499,0.7637,0.012],['Hand',0.2473,-0.1376,0.7082,0.011],['Hand',0.2534,-0.1249,0.6723,0.01],['Hand',0.2533,-0.0692,0.708,0.011]],true);
+    const body=mk([['L1',0.0208,-0.0178,1.1067,0.0914],['L3',0.0156,-0.0278,1.0585,0.0852],['L5',0.0311,-0.0177,1.0086,0.1039],['Pelvis',0.0491,0,0.9595,0.1257],['Pelvis',0.0687,0,0.9104,0.1215],['Femur',0.0761,-0.0001,0.8625,0.1372],['Femur',0.0786,-0.0009,0.817,0.1361],['Femur',0.0788,-0.0017,0.7715,0.1327],['Femur',0.079,-0.0025,0.7259,0.1147],['Femur',0.0792,-0.0032,0.6804,0.0945],['Femur',0.0795,-0.004,0.6349,0.0787],['Femur',0.0797,-0.0025,0.5894,0.0686],['Femur',0.0777,0.0023,0.5439,0.0596],['Femur',0.0756,0.0049,0.4984,0.0574]],true);
     const LEG=[['Femur',0.0838,-0.0069,0.6621,0.0765],['Femur',0.083,-0.0011,0.6076,0.0664],['Femur',0.0765,0.0025,0.553,0.0574],['Tibia',0.0745,0.0108,0.4815,0.0508],['Tibia',0.084,0.0415,0.4199,0.0529],['Tibia',0.085,0.0552,0.3583,0.0572],['Tibia',0.0849,0.0584,0.2967,0.0519],['Tibia',0.0849,0.0584,0.2454,0.0445],['Tibia',0.0827,0.0562,0.1838,0.0349],['Tibia',0.0816,0.0541,0.1221,0.0296],['Foot',0.0847,0.0468,0.0789,0.0304],['Foot',0.0898,0.0668,0.0397,0.0285],['Foot',0.1002,-0.0034,0.037,0.0323],['Foot',0.1054,-0.0586,0.0266,0.0342]],shin=mk(LEG,true),legs=[shin.filter(a=>a.e>0),shin.filter(a=>a.e<0)];
     // no nearer than flesh allows, or than the legs already are
     legs.room=legs[0].map(a=>legs[1].map(q=>Math.min(a.r+q.r+.003,Math.hypot(a.o[0]-q.o[0],a.o[1]-q.o[1],a.o[2]-q.o[2])-.001)));
-    for(const a of[...body,...arm,...shin])for(let c=0;c<3;c++)a.o[c]-=head[a.g*3+c];
-    s.br={body,arm,shin,legs,row:F64(n),own:new Map()}}
-  const{body,arm,shin,legs,row,own}=s.br;s.touching=0;s.brushing=0;for(const l of[body,arm,shin])for(const a of l){const B=a.g*9,[x,y,z]=a.o;for(let c=0;c<3;c++)a.p[c]=P[a.g*3+c]+R[B+c*3]*x+R[B+c*3+1]*y+R[B+c*3+2]*z}
+    for(const a of[...body,...shin])for(let c=0;c<3;c++)a.o[c]-=head[a.g*3+c];
+    s.br={shin,legs,row:F64(n),own:new Map(),arms:s.reach(body)}}
+  const{shin,legs,row,own}=s.br;s.touching=0;s.brushing=0;s.untouched();s.keepoff(A,b);for(const a of shin){const B=a.g*9,[x,y,z]=a.o;for(let c=0;c<3;c++)a.p[c]=P[a.g*3+c]+R[B+c*3]*x+R[B+c*3+1]*y+R[B+c*3+2]*z}
   const GAP=.004,press=(a,w,best,K,D)=>{const x=a.p[0]-w.p[0],y=a.p[1]-w.p[1],z=a.p[2]-w.p[2],l=1/Math.sqrt(x*x+y*y+z*z),nx=x*l,ny=y*l,nz=z*l,px=a.p[0]-nx*a.r,py=a.p[1]-ny*a.r,pz=a.p[2]-nz*a.r,key=a.g*1000+w.g;
     let O=own.get(key);if(!O){const ca=s.chain[a.g],cb=s.chain[w.g],B=new Set(cb),U=new Set(ca);O=[I32(ca.filter(d=>!B.has(d)).length),I32(cb.filter(d=>!U.has(d)).length)];O[0].set(ca.filter(d=>!B.has(d)));O[1].set(cb.filter(d=>!U.has(d)));own.set(key,O)}
     const go=d=>{const o=d*3;return nx*(V0[o]+Ax[o+1]*pz-Ax[o+2]*py)+ny*(V0[o+1]+Ax[o+2]*px-Ax[o]*pz)+nz*(V0[o+2]+Ax[o]*py-Ax[o+1]*px)};let va=0,vb=0;for(const d of O[0])va+=(row[d]=go(d))*v[d];for(const d of O[1])vb+=(row[d]=go(d))*v[d];
-    const F=K*best-D*(va-vb);if(F<=0)return false;const h=K*dt+D,f=dt*(K*best+h*vb),A1=dt*h,m=O[0];for(const d of O[1])b[d]-=dt*F*row[d];
+    const F=K*best-D*(va-vb);if(F<=0)return false;s.touched(a.g,w.g,px,py,pz,F);const h=K*dt+D,f=dt*(K*best+h*vb),A1=dt*h,m=O[0];for(const d of O[1])b[d]-=dt*F*row[d];
     for(let i=0;i<m.length;i++){const d=m[i],u=pos[d];b[d]+=f*row[d];for(let j=0;j<=i;j++){const e=m[j],q=pos[e],t=A1*row[d]*row[e];u>=q?A[u*n+q]+=t:A[q*n+u]+=t}}return true};
-  for(const a of arm){let best=0,w=null;for(const q of body){const x=a.p[0]-q.p[0],y=a.p[1]-q.p[1],z=a.p[2]-q.p[2],d=a.r+q.r+GAP,l=x*x+y*y+z*z;if(l<d*d){const e=d-Math.sqrt(l);if(e>best){best=e;w=q}}}
-    if(w&&press(a,w,best,3000,40))s.touching++}
   for(let i=0;i<legs[0].length;i++){const a=legs[0][i];let best=0,w=null;for(let k=0;k<legs[1].length;k++){const q=legs[1][k],x=a.p[0]-q.p[0],y=a.p[1]-q.p[1],z=a.p[2]-q.p[2],d=legs.room[i][k],l=x*x+y*y+z*z;if(l<d*d){const e=d-Math.sqrt(l);if(e>best){best=e;w=q}}}if(w&&press(a,w,best,15000,120))s.brushing++}}
 drift(dt){const s=this,{v,nj,R0,P0}=s,x=v[nj+3]*dt,y=v[nj+4]*dt,z=v[nj+5]*dt,t=Math.hypot(x,y,z);for(let i=0;i<3;i++)P0[i]+=v[nj+i]*dt;if(t>1e-12)R0.set(mul3(turn3(x,y,z),R0));
   for(let i=0;i<3;i++){for(let k=0;k<i;k++){const d=R0[i*3]*R0[k*3]+R0[i*3+1]*R0[k*3+1]+R0[i*3+2]*R0[k*3+2];for(let c=0;c<3;c++)R0[i*3+c]-=d*R0[k*3+c]}const l=Math.hypot(R0[i*3],R0[i*3+1],R0[i*3+2]);for(let c=0;c<3;c++)R0[i*3+c]/=l}}
 }
-module.exports={Flesh};
+module.exports={Flesh,near};

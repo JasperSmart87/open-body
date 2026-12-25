@@ -127,7 +127,7 @@ Given, because somebody designed it:
 - how much pressure it takes to hurt. Knocks use a published standard. Resting weight has more room, so that lying still on a hard floor does not hurt: that part is our own choice
 - a small steady pull from ligaments and belly
 - a delay of about 40 milliseconds before a sense arrives
-- six kinds of starting position. Back and tummy come from letting a limp body come to rest. Side, sitting, hands and knees, and standing are set poses, and a body that does nothing falls out of them
+- six kinds of starting position. Back, tummy and side come from letting a limp body come to rest. Sitting, hands and knees, and standing are set poses, and a body that does nothing falls out of them
 - for practice only, 96 muscle patterns, so that learning has fewer things to try at once. They are worked out from which joints the muscles pull, not from any movement
 
 Not given: any movement, balance, step, path, goal, reward or memory.

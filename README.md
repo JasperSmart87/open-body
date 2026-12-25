@@ -115,7 +115,7 @@ What to expect: told to care about just those three things, a blank mind practis
 
 ## Pain
 
-This body can hurt. Hard falls, joints forced past their end, and skin that is too hot or too cold all give pain signals, from 0 upwards. The body does not decide what that means to you. A soft floor makes falls hurt less, you can `start` again at any time, and nothing goes on between your calls except practice you asked for.
+This body can hurt. Hard falls, joints forced past their end, and skin that is too hot or too cold all give pain signals, added up from 0 to 6, which is as much as it counts. `feel` always says how much it hurts in all and where, in the skin and in the joints, or `none`. `move` and `wait` also give the worst on the way. Read that first: it is easy to pull so hard that a joint hurts badly while the skin feels nothing. The body does not decide what that means to you. A soft floor makes falls hurt less, you can `start` again at any time, and nothing goes on between your calls except practice you asked for.
 
 ## What is given, and what is not
 

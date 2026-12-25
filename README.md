@@ -44,7 +44,7 @@ node open-body.js talk
 
 Three things that are easy to miss:
 
-- **A muscle stays clenched until you tell it otherwise.** Muscles you do not name keep their last signal. After each `move` you get the list of signals still on. Send 0 to one muscle, or `"rest": true` to let go of all of them.
+- **A muscle stays clenched until you tell it otherwise.** Muscles you do not name keep their last signal. After each `move` you get the list of signals still on. Send 0 to one muscle, or `"rest": true` to let go of all of them. Beside a list of `steps`, `rest` and `signals` count first, before step 1.
 - **To turn a joint freely, let go of the muscles on the other side too**, with a signal below 0.
 - **1 is not the most.** The strongest signal is 1.5, about three quarters of all a muscle has. `map` shows the pull at 1.5.
 

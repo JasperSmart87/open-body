@@ -100,7 +100,7 @@ meets(k){const s=this,{fp,fv,mode,gz,side,dt}=s,o=k*3,x=fp[o]+dt*fv[o],y=fp[o+1]
 /* ---------- the touch of its own body ---------- */
 /* a hand on the chest is felt twice: by the hand, and by the chest. Each side feels it at the nearest places its skin has, the nearest most, and there are only 80 */
 untouched(){this.now_touch.fill(0);this.mine=[]}
-touched(a,b,x,y,z,F){const s=this,on=g=>{let l=s.near_.get(g);if(!l){const part=n=>/^(Skull|Mandible|Hyoid)/.test(n)?'head':/^C\d/.test(n)?'neck':/ (Clavicle|Scapula|Humerus|Ulna|Radius|Hand)/.test(n)?n.split(' ')[0]+' arm':/ (Femur|Tibia|Talus|Foot)/.test(n)?n.split(' ')[0]+' leg':'trunk',p=part(s.segments[g]);l=[];for(let k=0;k<s.all;k++){const q=part(s.segments[s.footSeg[k]]);if(q===p||p==='neck'&&(q==='head'||q==='trunk'))l.push(k)}s.near_.set(g,l)}
+touched(a,b,x,y,z,F){const s=this,on=g=>{let l=s.near_.get(g);if(!l){const part=n=>/^(Skull|Mandible|Hyoid)/.test(n)?'head':/^C\d/.test(n)?'neck':/ (Humerus|Ulna|Radius|Hand)/.test(n)?n.split(' ')[0]+' arm':/ (Femur|Tibia|Talus|Foot)/.test(n)?n.split(' ')[0]+' leg':'trunk',p=part(s.segments[g]);l=[];for(let k=0;k<s.all;k++){const q=part(s.segments[s.footSeg[k]]);if(q===p||p==='neck'&&(q==='head'||q==='trunk'))l.push(k)}s.near_.set(g,l)}
     let t=0,top=0,who=-1;const w=l.map(k=>{const o=k*3,d=(s.fp[o]-x)**2+(s.fp[o+1]-y)**2+(s.fp[o+2]-z)**2+4e-4,v=1/(d*d);t+=v;if(v>top){top=v;who=k}return v});l.forEach((k,i)=>s.now_touch[k]+=F*w[i]/t);return who},p=on(a),q=on(b);if(p>=0&&q>=0)s.mine.push([p,q,F])}
 /* ---------- pain ---------- */
 /* what a landing does: how hard, on which part, on what. Soft things spread the push, edges gather it. Its own flesh counts as the softest thing there is. A sore spot is tender for a while, then it heals */

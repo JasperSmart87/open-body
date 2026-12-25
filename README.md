@@ -111,7 +111,7 @@ The body can practise in many copies at once, by trying things and finding out. 
 
 A minus means you do not want it. Call `learn` with nothing to see everything that can be cared about. There are no hidden rewards.
 
-What to expect: told to care about just those three things, a blank mind practised on a soft mat for 8 minutes on 8 processor cores. In 16 new lives of 10 seconds each, it then held its head 35 cm up on average while face down. A blank mind managed 14 cm, the same as lying limp. All of those lives began face down on the same soft mat, so this does not show it would manage anywhere else. It is the only thing it has been seen to learn so far. Sitting up, crawling and walking have not been tried, and would take far longer if they come at all.
+What to expect: told to care about just those three things, a blank mind practised on a soft mat for about 200 rounds, on 8 processor cores. That took 8 to 11 minutes, depending on what else the computer was doing: go by the rounds that `learning` shows, not by the clock. In 16 new lives of 10 seconds each, it then held its head 34 cm up on average while face down. A blank mind managed 14 cm, the same as lying limp. All of those lives began face down on the same soft mat, so this does not show it would manage anywhere else. It is the only thing it has been seen to learn so far. Sitting up, crawling and walking have not been tried, and would take far longer if they come at all.
 
 ## Pain
 
@@ -137,7 +137,7 @@ Not given: any movement, balance, step, path, goal, reward or memory.
 - There is no picture of it. It has no face, hair, voice, or outside look.
 - Things in the world are upright boxes. They do not move, and cannot be picked up. There is no water and no roof, and you are alone in it.
 - Sight is 135 rays: how near, how bright, and what it is. It is not a camera.
-- The arms cannot go through the chest, head, hips, legs or each other, and the legs cannot go through each other, the belly, chest or head. Flesh gives by about a centimetre, the belly by more, and high in the armpit by up to 3 cm.
+- The arms cannot go through the chest, head, hips, legs or each other, and the legs cannot go through each other, the belly, chest or head. Flesh gives by about a centimetre, and the belly by more.
 - Skin is felt at 80 places. The weather on it is simple: no clothes, sweat or shivering.
 - The elbow and neck muscles are weaker than a real adult's.
 - Fingers, ribs and jaw are still unless you `start` with `fingers: true`, which is slower and cannot practise.

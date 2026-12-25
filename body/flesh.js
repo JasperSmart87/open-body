@@ -102,14 +102,16 @@ reach(body){const s=this,{head,chain}=s,cap=([g,p,r0,q,r1],e)=>{const n=s.bone(g
   const arm=both([['Humerus',[0.1801,0.0332,1.2446],0.041,[0.2113,0.0202,1.0452],0.0361],['Radius',[0.2163,0.0161,1.0277],0.0422,[0.2525,-0.0403,0.8448],0.0296],['Hand',[0.2521,-0.0506,0.8288],0.024,[0.2552,-0.0865,0.7696],0.022],['Hand',[0.2552,-0.0917,0.7561],0.018,[0.2533,-0.1207,0.6888],0.012],['Hand',[0.2401,-0.097,0.8128],0.015,[0.2202,-0.1418,0.771],0.01]]),
     low=both([['Tibia',[0.0724,0.0098,0.4815],0.054,[0.0834,0.0542,0.3686],0.0593],['Tibia',[0.0834,0.0542,0.3686],0.0593,[0.0795,0.0541,0.1221],0.0318],['Foot',[0.0888,0.0718,0.0336],0.0285,[0.1012,-0.0837,0.0196],0.019],['Foot',[0.1085,0.0267,0.0301],0.0266,[0.1498,-0.0736,0.0179],0.018]]).flat(),
     thigh=both([['Femur',[0.0774,-0.0007,0.8261],0.0877,[0.0848,-0.0085,0.6985],0.0889],['Femur',[0.0848,-0.0085,0.6985],0.0889,[0.0755,0.0033,0.5348],0.0607]]),
+    // the upper back is ribs in the middle, and on each side the flesh over a shoulder blade, which goes where the blade goes. An arm is not held off by its own blade: it hangs from it
+    blades=both([['Scapula',[0.0623,0.0343,1.2641],0.0987,[0.0623,0.0343,1.2641],0.0987]]).flat(),
     trunk=[['Pelvis',[0.0589,0.011,0.9104],0.1163,[-0.0589,0.011,0.9104],0.1163],['L3',[0.0228,-0.0309,1.0487],0.081,[-0.0228,-0.0309,1.0487],0.081]].map(c=>cap(c,1)),
-    top=[['T10',[0.0311,-0.0236,1.151],0.1028,[-0.0311,-0.0236,1.151],0.1028],['T6',[0.0623,0.0343,1.2641],0.0987,[-0.0623,0.0343,1.2641],0.0987],['Sternum',[0.0675,-0.0899,1.2198],0.0831,[-0.0675,-0.0899,1.2198],0.0831],['C4',[0.0041,0.002,1.4274],0.0519,[-0.0041,0.002,1.4274],0.0519],['Skull',[0.013,0.0014,1.5604],0.0886,[-0.013,0.0014,1.5604],0.0886]].map(c=>cap(c,1)),
+    top=[['T10',[0.0311,-0.0236,1.151],0.1028,[-0.0311,-0.0236,1.151],0.1028],['T6',[0.0313,0.0343,1.2641],0.0987,[-0.0313,0.0343,1.2641],0.0987],['Sternum',[0.0675,-0.0899,1.2198],0.0831,[-0.0675,-0.0899,1.2198],0.0831],['C4',[0.0041,0.002,1.4274],0.0519,[-0.0041,0.002,1.4274],0.0519],['Skull',[0.013,0.0014,1.5604],0.0886,[-0.013,0.0014,1.5604],0.0886]].map(c=>cap(c,1)),
     hips=body.map(a=>({g:a.g,name:'hips',r0:a.r,r1:a.r,o:a.o,u:a.o,p:a.o.map((v,c)=>v+head[a.g*3+c]),q:a.o.map((v,c)=>v+head[a.g*3+c])}));
-  const all=[...arm[0],...arm[1],...low,...top,...hips,...thigh.flat(),...trunk],pairs=[],add=(a,w)=>{const[S,T,l]=near(a.p,a.q,w.p,w.q),e=a.r0+(a.r1-a.r0)*S+w.r0+(w.r1-w.r0)*T-l,x=chain[a.g],y=chain[w.g];return{w,room:e>0?e+.002:0,ca:I32(x.filter(d=>!y.includes(d)).length).map((_,i)=>x.filter(d=>!y.includes(d))[i]),cb:I32(y.filter(d=>!x.includes(d)).length).map((_,i)=>y.filter(d=>!x.includes(d))[i])}};
+  const all=[...arm[0],...arm[1],...low,...top,...hips,...thigh.flat(),...trunk,...blades],pairs=[],add=(a,w)=>{const[S,T,l]=near(a.p,a.q,w.p,w.q),e=a.r0+(a.r1-a.r0)*S+w.r0+(w.r1-w.r0)*T-l,x=chain[a.g],y=chain[w.g];return{w,room:e>0?e+.002:0,ca:I32(x.filter(d=>!y.includes(d)).length).map((_,i)=>x.filter(d=>!y.includes(d))[i]),cb:I32(y.filter(d=>!x.includes(d)).length).map((_,i)=>y.filter(d=>!x.includes(d))[i])}};
   // how near each may come: to the skin, or as near as it already is when the arms hang down
-  arm.forEach((l,k)=>l.forEach(a=>{const by=new Map(),put=w=>{const h=add(a,w);by.has(w.g)?by.get(w.g).push(h):by.set(w.g,[h])};for(const w of[...hips,...top,...low])put(w);if(k===0)for(const w of arm[1])put(w);if(a.name==='Hand')put(l[0]);pairs.push([a,[...by.values()]])}));
+  arm.forEach((l,k)=>l.forEach(a=>{const by=new Map(),put=w=>{const h=add(a,w);by.has(w.g)?by.get(w.g).push(h):by.set(w.g,[h])};for(const w of[...hips,...top,...low,...blades])if(!(a.name==='Humerus'&&w.name==='Scapula'&&w.e===a.e))put(w);if(k===0)for(const w of arm[1])put(w);if(a.name==='Hand')put(l[0]);pairs.push([a,[...by.values()]])}));
   // the thigh's upper half starts at the belly, so it is only held off by the waist, ribs and chest in front. T10 is the ribs, T6 the chest behind
-  const[pelvis,waist]=trunk,[ribs,behind,front,neck,skull]=top;for(const[l,m]of[...thigh.flatMap(t=>[[t[0],[waist,ribs,front]],[t[1],[waist,ribs,behind,front,skull]]]),...low.map(a=>[a,[pelvis,waist,ribs,behind,front,neck,skull]])])pairs.push([l,m.map(w=>[add(l,w)])]);
+  const[pelvis,waist]=trunk,[ribs,behind,front,neck,skull]=top;for(const[l,m]of[...thigh.flatMap(t=>[[t[0],[waist,ribs,front]],[t[1],[waist,ribs,behind,front,skull]]]),...low.map(a=>[a,[pelvis,waist,ribs,behind,front,neck,skull,...blades]])])pairs.push([l,m.map(w=>[add(l,w)])]);
   waist.soft=true;
   return{all,pairs}}
 keepoff(A,b){const s=this,{n,dt,P,R,V0,Ax,v,pos}=s,{all,pairs}=s.br.arms,row=s.br.row,firm=25000,D=100;
@@ -118,8 +120,8 @@ keepoff(A,b){const s=this,{n,dt,P,R,V0,Ax,v,pos}=s,{all,pairs}=s.br.arms,row=s.b
     const w=o.w,{ca,cb}=o,at=[0,1,2].map(c=>a.p[c]+(a.q[c]-a.p[c])*S),[nx,ny,nz]=at.map((x,c)=>(x-w.p[c]-(w.q[c]-w.p[c])*T)/L),m=a.r0+(a.r1-a.r0)*S-(best+o.room)*.5,px=at[0]-nx*m,py=at[1]-ny*m,pz=at[2]-nz*m;
     const go=d=>{const k=d*3;return nx*(V0[k]+Ax[k+1]*pz-Ax[k+2]*py)+ny*(V0[k+1]+Ax[k+2]*px-Ax[k]*pz)+nz*(V0[k+2]+Ax[k]*py-Ax[k+1]*px)};let va=0,vb=0;for(const d of ca)va+=(row[d]=go(d))*v[d];for(const d of cb)vb+=(row[d]=go(d))*v[d];
     // what was already deep inside is eased out, not thrown out
-    // a belly is soft: it gives easily at first, and less and less the deeper it is pressed. Everything else has bone close under it
-    const x=Math.min(best,w.soft?.06:.03),push=w.soft?5000*x*(1+x/.03):firm*x,H=(w.soft?5000*(1+x/.015):firm)*dt+D;const F=push-D*(va-vb);if(F<=0)continue;s.touching++;s.touched(a.g,w.g,px,py,pz,F);
+    // a belly is soft: it gives easily at first, and less and less the deeper it is pressed. Everywhere else there is bone close under it, so it firms up within a centimetre or two
+    const x=Math.min(best,w.soft?.06:.02),k=w.soft?5000:firm,d=w.soft?.03:.01,push=k*x*(1+x/d),H=k*(1+2*x/d)*dt+D;const F=push-D*(va-vb);if(F<=0)continue;s.touching++;s.touched(a.g,w.g,px,py,pz,F);
     const side=(m,f)=>{for(let i=0;i<m.length;i++){const d=m[i],u=pos[d];b[d]+=dt*f*row[d];for(let j=0;j<=i;j++){const e=m[j],q=pos[e],t=dt*H*row[d]*row[e];u>=q?A[u*n+q]+=t:A[q*n+u]+=t}}};side(ca,push+H*vb);side(cb,-push+H*va)}}
 /* for whoever has a skin to feel it with: these two parts press on each other, here, this hard */
 untouched(){}

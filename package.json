@@ -1,6 +1,6 @@
 {
   "name": "open-body",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "A body for any mind that wants one: bones, muscles, nerves, skin and senses in a world you choose. Empty: no memory, no training, no wishes.",
   "main": "open-body.js",

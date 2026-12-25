@@ -18,12 +18,14 @@ const still=(o,hold)=>{const m=o.meta,nj=m.nj,keep=[];m.joints.forEach((n,j)=>{i
 const SPOTS=[["Pelvis",0.0723,0.1052,0.8637,0.0519,"seat"],["Pelvis",0.1287,0.0103,0.8985,0.0519,"hip"],["Pelvis",0.064,-0.0678,0.9509,0.0416,"front of the hip"],["L3",0.0351,0.0156,1.0226,0.0416,"lower back"],["L3",0.0313,-0.0683,1.0266,0.0416,"belly"],["T6",0.0786,0.0952,1.2871,0.0416,"upper back"],["Sternum",0.1023,-0.1415,1.2297,0.0416,"chest"],["Humerus",0.1772,0.0414,1.309,0.0391,"back of the shoulder"],["Humerus",0.1627,0.0611,1.3063,0.0391,"back of the shoulder"],["Humerus",0.1582,-0.0219,1.2901,0.0342,"front of the shoulder"],["Skull",0.0076,0.0564,1.5833,0.054,"back of the head"],["Skull",0.0031,-0.0742,1.5396,0.0432,"face"],["Skull",0.0364,0.0368,1.5664,0.054,"side of the head"],["Mandible",0.0028,-0.0039,1.4568,0.0216,"jaw"],["Femur",0.0794,0.0255,0.6405,0.0562,"back of the thigh"],["Femur",0.1072,-0.0458,0.6733,0.0562,"front of the thigh"],["Femur",0.1187,-0.0152,0.6926,0.0562,"outside of the thigh"],["Femur",0.0765,-0.0193,0.5199,0.0394,"thigh above the knee"],["Tibia",0.0804,-0.0022,0.475,0.037,"knee"],["Tibia",0.0921,0.0342,0.287,0.0317,"shin"],["Tibia",0.0784,0.0785,0.3313,0.0424,"calf"],["Ulna",0.226,0.0207,0.9875,0.0285,"elbow"],["Ulna",0.2533,-0.0347,0.8975,0.0285,"forearm"],["Hand",0.2541,-0.0527,0.8236,0.023,"heel of the hand"],["Hand",0.2572,-0.0874,0.7789,0.02,"hand"],["Hand",0.2342,-0.1113,0.7971,0.017,"hand"],["Hand",0.2163,-0.1499,0.7637,0.012,"thumb"],["Hand",0.2473,-0.1376,0.7082,0.011,"fingers"],["Hand",0.2533,-0.0692,0.708,0.011,"fingers"]];
 /* what each part can take before it hurts, in newtons, pressed steadily against something flat and hard. A short knock may be twice that. From the body model in ISO/TS 15066 (measured on adults) */
 const LIMIT={Skull:130,Mandible:65,Sternum:140,T6:210,L3:210,Pelvis:180,Humerus:150,Ulna:160,Hand:140,Femur:220,Tibia:130},SOLE=400;
+/* resting is different from being pressed: the body's own weight spreads over a wide patch, and here one point stands for the whole patch. So these four may carry half as much again as they ever do when a limp body lies on stone. Knocks and falls keep the numbers above. This one is our choice, not from the standard */
+const RESTING={Skull:185,Sternum:235,Pelvis:460,Femur:285};
 /* how much of it the wind catches, in square metres */
 const SAIL=[['Sternum',.18],['Pelvis',.12],['Skull',.05],['Femur',.07],['Tibia',.05],['Humerus',.03],['Ulna',.03]];
 
 class Body extends Flesh{
 constructor(opt={}){let o=anatomy();const small=opt.fingers?()=>false:j=>/finger|thumb|Jaw| rib /.test(j);if(!opt.fingers)o=still(o,/finger|thumb|Jaw| rib /);super(o);const s=this;s.fingers=!!opt.fingers;
-  s.tone=opt.tone??.02;s.ks=opt.reflex??2;s.kv=.075*s.ks;s.gainu=.5;s.rnd=chance(opt.seed??(Math.random()*2**31|0));
+  s.tone=opt.tone??.02;s.kv=.075*(opt.reflex??2);s.gainu=.5;s.rnd=chance(opt.seed??(Math.random()*2**31|0));
   // strands are gathered into the muscles they belong to. A muscle that runs along the whole spine is told apart by height: 1 is the lowest part
   const names=[],at={},of=new Int16Array(s.nu).fill(-1),long={};s.units.forEach((k,i)=>(long[k]=long[k]||[]).push(i));const part=new Map();
   for(const k in long){const l=long[k],spinal=l.some(i=>{for(let e=s.es[i];e<s.es[i+1];e++)if(/^[STLC]\d*-/.test(s.joints[s.ej[e]]))return true;return false});const lev=i=>{let t=0,n=0;for(let e=s.es[i];e<s.es[i+1];e++){t+=s.head[s.child[s.ej[e]]*3+2];n++}return n?t/n:0},m=spinal&&l.length>5?Math.min(6,Math.round(l.length/3)):1;l.slice().sort((a,b)=>lev(a)-lev(b)||a-b).forEach((i,r)=>part.set(i,m>1?' '+(1+Math.floor(r*m/l.length)):''))}
@@ -33,6 +35,7 @@ constructor(opt={}){let o=anatomy();const small=opt.fingers?()=>false:j=>/finger
   s.js=[];s.joints.forEach((j,i)=>{if(!small(j)&&!/ toe /.test(j)&&!/ rib |Jaw/.test(j))s.js.push(i)});
   s.all=22;s.round();const n=s.all,part_=k=>s.segments[s.footSeg[k]].replace(/^(Left|Right) /,'');
   s.limit=D(n);for(let k=0;k<n;k++){s.limit[k]=k<22?SOLE:LIMIT[part_(k)];if(!s.limit[k])throw new Error('no limit '+part_(k))}for(let k=22;k<n;k++)if(part_(k)==='Tibia'&&s.bodySpots[k-22][3]>.44)s.limit[k]=220;   // the point of the knee
+  s.resting=D(n);for(let k=0;k<n;k++)s.resting[k]=k<22?SOLE:RESTING[part_(k)]||s.limit[k];
   const FOOT=['heel','heel','outer edge of the foot','ball of the foot','ball of the foot','ball of the foot','big toe','toes','toes','toes','toes'];
   s.spots=Array.from({length:n},(_,k)=>k<22?(k<11?'left ':'right ')+FOOT[k%11]:(s.bodySpots[k-22][7]>0?'left ':'right ')+s.bodySpots[k-22][6]);
   s.sf=D(n).fill(1);s.edge=D(n).fill(1);s.gr=D(n).fill(.9);s.th=D(n);s.sore=D(n);s.sharp=D(n);s.slowf=D(n);s.forces=[];s.thing=null;s.heard=F(3);
@@ -96,7 +99,7 @@ meets(k){const s=this,{fp,fv,mode,gz,side,dt}=s,o=k*3,x=fp[o]+dt*fv[o],y=fp[o+1]
 /* ---------- pain ---------- */
 /* what a landing does: how hard, on which part, on what. Soft things spread the push, edges gather it. A sore spot is tender for a while, then it heals */
 hurts(){const s=this,{ff,sf,edge,limit,sore,sharp,slowf,dt}=s,q=Math.exp(-dt/.25),h=dt/25;for(let k=0;k<s.all;k++){const o=k*3,f=s.mode[k]?Math.hypot(ff[o],ff[o+1],ff[o+2])*edge[k]*(.35+.65*sf[k]):0;slowf[k]+=(f-slowf[k])*dt/.25;
-    const x=Math.max(f*.5,slowf[k])/(limit[k]*(1-.4*sore[k]))-1,hit=x<=0?0:x>2?1:x/2,was=sharp[k];sharp[k]=Math.max(was*q,hit);sore[k]+=hit*dt*6*(1-sore[k])-sore[k]*h}
+    const x=Math.max(f*.5/limit[k],slowf[k]/s.resting[k])/(1-.4*sore[k])-1,hit=x<=0?0:x>2?1:x/2,was=sharp[k];sharp[k]=Math.max(was*q,hit);sore[k]+=hit*dt*6*(1-sore[k])-sore[k]*h}
   // the same rule for the joints: a joint forced past its range pulls on its ligaments. Held there it hurts, a short jerk may be twice as hard, and afterwards it aches for a while
   for(let i=0;i<s.js.length;i++){const j=s.js[i],f=s.kstop[j]*Math.abs(Math.min(s.q[j]-s.lim[j*2],0)+Math.max(s.q[j]-s.lim[j*2+1],0));s.jslow[i]+=(f-s.jslow[i])*dt/.25;const x=Math.max(f*.5,s.jslow[i])/(s.jlimit[i]*(1-.4*s.jsore[i]))-1,hit=x<=0?0:x>2?1:x/2;s.jsharp[i]=Math.max(s.jsharp[i]*q,hit);s.jsore[i]+=hit*dt*6*(1-s.jsore[i])-s.jsore[i]*h}}
 /* ---------- balance organs, sight and hearing ---------- */
@@ -131,8 +134,8 @@ tell(some){const s=this,l=Object.entries(some).map(([n,v])=>{const i=s.mi_.get(n
 go(){const s=this;let eff=0;for(let h=0;h<4;h++){s.beat();eff+=s.eff}s.eff=eff/4;return s}
 /* one moment, 1/120 s: signals go down the nerves, muscles pull, the world pushes back, senses go up */
 beat(){const s=this,{nu,D,of,sent,sp1,out}=s,act=s.act,t=s.tick,o=(t%D)*nu,b=((t-Math.min(t,s.spin)+D)%D)*nu,c=((t-Math.min(t,s.spin+1)+D)%D)*nu;
-  // the stretch reflex: a muscle that is pulled longer pulls back. The brain's own signal comes on top and can overrule it
-  for(let u=0;u<nu;u++){const x=sp1[b+u],r=s.ks*x+s.kv*(x-sp1[c+u])/s.dt,g=of[u],e=s.tone+r+(g<0?0:s.gainu*act[g]);sent[o+u]=e<.005?.005:e>1?1:e}
+  // the stretch reflex: a muscle that is suddenly pulled longer gives a quick kick back, and then lets go. It never holds the body in any pose. The brain's own signal comes on top and can overrule it
+  for(let u=0;u<nu;u++){const x=sp1[b+u],r=s.kv*(x-sp1[c+u])/s.dt,g=of[u],e=s.tone+r+(g<0?0:s.gainu*act[g]);sent[o+u]=e<.005?.005:e>1?1:e}
   for(let u=0;u<nu;u++){const d=out[u];s.e[u]=sent[((t-Math.min(t,d)+D)%D)*nu+u]}
   s.wind_();s.step();s.tick++;const n=(s.tick%D)*nu;for(let u=0;u<nu;u++)sp1[n+u]=s.stretch[u]-1;s.organ(s.dt);s.feelAll();let eff=0;for(let u=0;u<nu;u++){const a=s.a[u];eff+=a*a*s.L0[u]*s.F[u]}s.eff=eff;s.hurts();if(s.tick%12===0){s.look();s.skin.one(.1)}return s}
 /* ---------- simple facts about how things are, for whoever wants to care about them ---------- */

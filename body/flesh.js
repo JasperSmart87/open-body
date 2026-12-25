@@ -112,7 +112,7 @@ brush(A,b){const s=this,{n,dt,R,P,V0,Ax,head,v,pos}=s;
     for(let i=0;i<m.length;i++){const d=m[i],u=pos[d];b[d]+=f*row[d];for(let j=0;j<=i;j++){const e=m[j],q=pos[e],t=A1*row[d]*row[e];u>=q?A[u*n+q]+=t:A[q*n+u]+=t}}return true};
   for(const a of arm){let best=0,w=null;for(const q of body){const x=a.p[0]-q.p[0],y=a.p[1]-q.p[1],z=a.p[2]-q.p[2],d=a.r+q.r+GAP,l=x*x+y*y+z*z;if(l<d*d){const e=d-Math.sqrt(l);if(e>best){best=e;w=q}}}
     if(w&&press(a,w,best,3000,40))s.touching++}
-  for(let i=0;i<legs[0].length;i++){const a=legs[0][i];let best=0,w=null;for(let k=0;k<legs[1].length;k++){const q=legs[1][k],x=a.p[0]-q.p[0],y=a.p[1]-q.p[1],z=a.p[2]-q.p[2],d=legs.room[i][k],l=x*x+y*y+z*z;if(l<d*d){const e=d-Math.sqrt(l);if(e>best){best=e;w=q}}}if(w&&press(a,w,best,1800,25))s.brushing++}}
+  for(let i=0;i<legs[0].length;i++){const a=legs[0][i];let best=0,w=null;for(let k=0;k<legs[1].length;k++){const q=legs[1][k],x=a.p[0]-q.p[0],y=a.p[1]-q.p[1],z=a.p[2]-q.p[2],d=legs.room[i][k],l=x*x+y*y+z*z;if(l<d*d){const e=d-Math.sqrt(l);if(e>best){best=e;w=q}}}if(w&&press(a,w,best,15000,120))s.brushing++}}
 drift(dt){const s=this,{v,nj,R0,P0}=s,x=v[nj+3]*dt,y=v[nj+4]*dt,z=v[nj+5]*dt,t=Math.hypot(x,y,z);for(let i=0;i<3;i++)P0[i]+=v[nj+i]*dt;if(t>1e-12)R0.set(mul3(turn3(x,y,z),R0));
   for(let i=0;i<3;i++){for(let k=0;k<i;k++){const d=R0[i*3]*R0[k*3]+R0[i*3+1]*R0[k*3+1]+R0[i*3+2]*R0[k*3+2];for(let c=0;c<3;c++)R0[i*3+c]-=d*R0[k*3+c]}const l=Math.hypot(R0[i*3],R0[i*3+1],R0[i*3+2]);for(let c=0;c<3;c++)R0[i*3+c]/=l}}
 }

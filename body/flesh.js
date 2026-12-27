@@ -2,6 +2,7 @@
 /* The body as physics: 131 bones with weight, joints with ligaments that stop them at the end of their range, and 1,146 strands of muscle that can only pull.
    signal -> muscle (30 ms) -> tension -> lever -> joint, against weight, momentum, ligaments and the muscles on the other side.
    Nothing here aims for a pose, keeps balance, or takes a step. Units: metres, kilograms, seconds, newtons, radians. x is the body's left, -y is ahead of it, z is up, as it stands at the start. */
+const{strengths,fibres,hill}=require('./muscle.js');
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,F64=n=>new Float64Array(n),I32=n=>new Int32Array(n);
 const mul3=(a,b)=>{const o=[0,0,0,0,0,0,0,0,0];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return o},
 turn3=(x,y,z)=>{const t=Math.hypot(x,y,z);if(t<1e-12)return[1,0,0,0,1,0,0,0,1];x/=t;y/=t;z/=t;const S=Math.sin(t),C=1-Math.cos(t);return[1-C*(y*y+z*z),-S*z+C*x*y,S*y+C*x*z,S*z+C*x*y,1-C*(x*x+z*z),-S*x+C*y*z,-S*y+C*x*z,S*x+C*y*z,1-C*(x*x+y*y)]};
@@ -40,10 +41,10 @@ constructor(o){
   s.R0=F64(9);s.P0=F64(3);s.mass=0;for(let b=0;b<ns;b++)s.mass+=s.m[b];
   // bearing weight, small joints are held by their ligaments, not by loose tissue: toes stay flat and fingers do not twitch
   s.k=Float64Array.from(s.k);s.d=Float64Array.from(s.d);s.joints.forEach((j,i)=>{const t=/ toe /.test(j),f=/finger|thumb/.test(j);if(t){s.k[i]*=/knuckle/.test(j)?4:12;s.d[i]*=/knuckle/.test(j)?4:8}else if(f)s.d[i]*=3});
-  s.nf=s.footSeg.length;s.footPoint=Float64Array.from(o.footPoint);s.fp=F64(s.nf*3);s.fv=F64(s.nf*3);s.ff=F64(s.nf*3);s.anchor=F64(s.nf*3);s.mode=new Uint8Array(s.nf);s.gz=F64(s.nf).fill(s.floor);s.side=F64(s.nf*3);s.firm=60000;s.soft=500;s.kc=150;s.time=0}
+  s.nf=s.footSeg.length;s.footPoint=Float64Array.from(o.footPoint);s.fp=F64(s.nf*3);s.fv=F64(s.nf*3);s.ff=F64(s.nf*3);s.anchor=F64(s.nf*3);s.mode=new Uint8Array(s.nf);s.gz=F64(s.nf).fill(s.floor);s.side=F64(s.nf*3);s.firm=60000;s.soft=500;s.kc=150;s.time=0;s.F=Float64Array.from(s.F);strengths(s);fibres(s)}
 /* a bone by its plain name and its side: 1 is the body's left, -1 its right. Bones in the middle have no side */
 bone(g,e){const i=this.si[g];return i===undefined?this.si[(e<0?'Right ':'Left ')+g]:i}
-reset(){const s=this;for(const k of['q','v','ff','w','al','aP','f','t','anchor'])s[k].fill(0);s.gz.fill(s.floor);s.a.fill(.01);s.e.fill(.01);s.mode.fill(0);s.R0.set([1,0,0,0,1,0,0,0,1]);for(let i=0;i<3;i++)s.P0[i]=s.head[s.root*3+i];s.time=0;s.mech()}
+reset(){const s=this;for(const k of['tx','tu','tP','tQ'])s[k].fill(0);for(const k of['q','v','ff','w','al','aP','f','t','anchor'])s[k].fill(0);s.gz.fill(s.floor);s.a.fill(.01);s.e.fill(.01);s.mode.fill(0);s.R0.set([1,0,0,0,1,0,0,0,1]);for(let i=0;i<3;i++)s.P0[i]=s.head[s.root*3+i];s.time=0;s.mech()}
 /* ---------- the body's shape and weight right now ---------- */
 frames(){const s=this,{R,P,Ax,V0,ax,head,q,par,nj}=s;
   for(const b of s.order){const p=par[b],B=b*9;let m0,m1,m2,m3,m4,m5,m6,m7,m8;
@@ -66,7 +67,7 @@ mech(){const s=this,{R,P,Ax,V0,c,cm,ch,cI,m,com,head,I,par,n,nj,nu,G,C}=s,g=s.g;
   s.bias();
   // muscles: lever arms, lengths, how much force their length allows
   const{tab,arc,ej,es,r,Tq,q,lim,a0,stretch,fl,F,L0}=s;for(let u=0;u<nu;u++){let t=0;for(let k=es[u];k<es[u+1];k++){const j=ej[k],lo=lim[j*2],hi=lim[j*2+1];let w=(q[j]-lo)/Math.max(hi-lo,1e-6);w=(w<0?0:w>1?1:w)*24;let i=w|0;if(i>23)i=23;const f=w-i,o=k*25+i;r[k]=tab[o]*(1-f)+tab[o+1]*f;t+=arc[o]*(1-f)+arc[o+1]*f-a0[k]}
-    const x=1-t/L0[u],y=(x-1)/.55;stretch[u]=x;fl[u]=clamp(Math.exp(-y*y),.35,1);const T=F[u]*fl[u];for(let k=es[u];k<es[u+1];k++)Tq[k]=r[k]*T}}
+    const x=1-t/L0[u],y=s.fb?(x-s.tx[u]-s.fb[u])*s.fw[u]:0;stretch[u]=x;fl[u]=s.fb?clamp(Math.exp(-y*y),s.fm[u],1):1;const T=F[u]*fl[u];for(let k=es[u];k<es[u+1];k++)Tq[k]=r[k]*T}}
 /* forces that come from moving limbs swinging each other */
 bias(){const s=this,{v,w,al,aP,P,Ax,V0,c,m,f,t,C,par,n,nj}=s;let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(v[i]));if(mx<=1e-2){C.fill(0);w.fill(0);return}
   for(const b of s.order){const p=par[b],B=b*3;let ox,oy,oz,ex=0,ey=0,ez=0;if(p<0){ox=v[nj+3];oy=v[nj+4];oz=v[nj+5];aP[B]=aP[B+1]=aP[B+2]=0}
@@ -89,14 +90,16 @@ speeds(v,out){const{nu,es,ej,r}=this;for(let u=0;u<nu;u++){let t=0;for(let e=es[
 step(){const s=this,{dt,nj,nu,n,a,e,F,fl,L0,es,ej,ep,r,G,C,hold,k,d,q,v,lim,kstop,dstop,A,pos,sp,mv,mp}=s;
   const lag=1-Math.exp(-dt/.03),tau=s.tq||(s.tq=F64(n)),b=s.b2||(s.b2=F64(n)),N=s.Ng||(s.Ng=F64(12)),g=s.g4||(s.g4=F64(4));
   A.fill(0);for(let j=0;j<nj;j++)tau[j]=G[j]+hold[j]-C[j]-k[j]*q[j];for(let i=nj;i<n;i++)tau[i]=G[i]-C[i];
-  for(let u=0;u<nu;u++){a[u]+=(e[u]-a[u])*lag;const T=a[u]*F[u]*fl[u],w=T/(4.8*L0[u])*dt;for(let p=es[u],q1=es[u+1],i=p;i<q1;i++){tau[ej[i]]+=r[i]*T;const o=ep[i]*n,h=r[i]*w;for(let c=p;c<=i;c++)A[o+ep[c]]+=h*r[c]}}
+  for(let u=0;u<nu;u++){a[u]+=(e[u]-a[u])*lag;let T=a[u]*F[u]*fl[u],w=T/(4.8*L0[u])*dt;const K=s.tk[u];if(K>0){const b=T*hill(s.tu[u])*s.tv[u]+1e-9,g=1/(K+b);s.tP[u]=(T+b*s.tx[u])*g;s.tQ[u]=b*g;T=K*s.tP[u];w=dt*dt*K*s.tQ[u]/L0[u]}for(let p=es[u],q1=es[u+1],i=p;i<q1;i++){tau[ej[i]]+=r[i]*T;const o=ep[i]*n,h=r[i]*w;for(let c=p;c<=i;c++)A[o+ep[c]]+=h*r[c]}}
   for(let i=0;i<mv.length;i++)A[mp[i]]+=mv[i];
   for(let j=0;j<nj;j++){const lo=Math.min(q[j]-lim[j*2],0),hi=Math.max(q[j]-lim[j*2+1],0),on=lo<0||hi>0,p=pos[j]*(n+1);A[p]+=dt*d[j]+dt*dt*k[j];if(on){A[p]+=dt*dstop[j]+dt*dt*kstop[j];tau[j]-=kstop[j]*(lo+hi)}}
   s.ribs(q,g,N);s.gl.forEach(([ms,sl],i)=>{for(let h=0;h<2;h++){const J=[...ms,sl[h]],w=[N[i*6+h*3],N[i*6+h*3+1],N[i*6+h*3+2],1],er=q[sl[h]]-g[i*2+h];for(let x=0;x<4;x++){tau[J[x]]-=w[x]*s.kc*er;for(let y=0;y<4;y++){const P=pos[J[x]],Q=pos[J[y]];if(P>=Q)A[P*n+Q]+=(dt*dt+.02*dt)*s.kc*w[x]*w[y]}}}});
   s.times(v,b);for(let i=0;i<n;i++)b[i]+=dt*tau[i];
   s.ground(A,b);
   for(let j=0;j<nj;j++)q[j]+=dt*v[j];s.drift(dt);
-  s.speeds(v,sp);let pw=0;for(let u=0;u<nu;u++){const T=a[u]*F[u]*fl[u];s.tension[u]=T*(1-clamp(sp[u]/(4.8*L0[u]),-.5,1))}s.time+=dt;s.mech()}
+  s.speeds(v,sp);let pw=0;for(let u=0;u<nu;u++){const T=a[u]*F[u]*fl[u];s.tension[u]=T*(1-clamp(sp[u]/(4.8*L0[u]),-.5,1))}s.time+=dt;(s.was||(s.was=F64(nu))).set(s.stretch);s.mech();s.give(s.was)}
+/* each tendon has given or taken some length in this moment: how long the fibres are now, how fast they went, and what the muscle pulls with */
+give(was){const s=this,{nu,tk,tx,tu,tv,tP,tQ,fb,fw,fm,F,fl,stretch,es,r,Tq}=s;for(let u=0;u<nu;u++)if(tk[u]>0){const d=was[u]-stretch[u],y=Math.max(tP[u]-tQ[u]*d,0);tu[u]=(y-tx[u]+d)*tv[u];tx[u]=y;s.tension[u]=tk[u]*y;const z=(stretch[u]-y-fb[u])*fw[u];fl[u]=clamp(Math.exp(-z*z),fm[u],1);const T=F[u]*fl[u];for(let k=es[u];k<es[u+1];k++)Tq[k]=r[k]*T}}
 /* an arm cannot go into anything it can reach: hips, waist, ribs, chest, neck, head, thighs, shins, feet, and the other arm. A leg cannot go into the belly, ribs, chest, neck or head, nor a shin or foot into the hips. All of it is round lengths, as thick as the flesh is there. Each length is held off by the deepest place on every bone it presses into, and both sides feel the push */
 reach(body){const s=this,{head,chain}=s,cap=([g,p,r0,q,r1],e)=>{const n=s.bone(g,e),h=a=>[a[0]*e-head[n*3],a[1]-head[n*3+1],a[2]-head[n*3+2]],o=h(p),u=h(q);return{g:n,name:g,e,r0,r1,o,u,p:[p[0]*e,p[1],p[2]],q:[q[0]*e,q[1],q[2]]}},both=l=>[1,-1].map(e=>l.map(c=>cap(c,e)));
   const arm=both([['Humerus',[0.1801,0.0332,1.2446],0.041,[0.2113,0.0202,1.0452],0.0361],['Radius',[0.2163,0.0161,1.0277],0.0422,[0.2525,-0.0403,0.8448],0.0296],['Hand',[0.2521,-0.0506,0.8288],0.024,[0.2552,-0.0865,0.7696],0.022],['Hand',[0.2552,-0.0917,0.7561],0.018,[0.2533,-0.1207,0.6888],0.012],['Hand',[0.2401,-0.097,0.8128],0.015,[0.2202,-0.1418,0.771],0.01]]),

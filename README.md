@@ -46,7 +46,7 @@ Three things that are easy to miss:
 
 - **A muscle stays clenched until you tell it otherwise.** Muscles you do not name keep their last signal. After each `move` you get the list of signals still on. Send 0 to one muscle, or `"rest": true` to let go of all of them. Beside a list of `steps`, `rest` and `signals` count first, before step 1.
 - **To turn a joint freely, let go of the muscles on the other side too**, with a signal below 0.
-- **1 is not the most.** The strongest signal is 1.5, about three quarters of all a muscle has. `map` shows the pull at 1.5.
+- **1 is not the most.** The strongest signal is 1.5, which is all a muscle has. 1 is about two thirds of it. `map` shows the pull at 1.5.
 
 The world waits for you. Time only passes when you move, wait or act, so it does not matter how long you take to think.
 
@@ -122,6 +122,7 @@ This body can hurt. Hard falls, joints forced past their end, and skin that is t
 Given, because somebody designed it:
 
 - its build, how far and in which direction each joint turns, and where and how strongly each muscle pulls
+- arm and leg muscles with the fibre lengths measured in people, on springy tendons: they pull less when they are short or moving fast, and a tendon gives back what a bend puts into it. The knees, ankles, hips sideways, back, neck, shoulders and wrists pull about as hard as women were measured to with everything they have
 - a little resting tension in the muscles, and a quick stretch reflex: a muscle that is suddenly pulled longer kicks back, and then lets go. It does not hold you in any position
 - the touch of its own body. A hand on the chest is felt twice, by the hand and by the chest, as pressure at the nearest places the skin has. It counts as something soft, so it takes a lot to hurt
 - how much pressure it takes to hurt. Knocks use a published standard. Resting weight has more room, so that lying still on a hard floor does not hurt: that part is our own choice
@@ -139,10 +140,16 @@ Not given: any movement, balance, step, path, goal, reward or memory.
 - Sight is 135 rays: how near, how bright, and what it is. It is not a camera.
 - The arms cannot go through the chest, head, hips, legs or each other, and the legs cannot go through each other, the belly, chest or head. Flesh gives by about a centimetre, and the belly by more.
 - Skin is felt at 80 places. The weather on it is simple: no clothes, sweat or shivering.
-- The elbow and neck muscles are weaker than a real adult's.
+- Its strength is matched to averages, and only as well as its muscles allow. A knee straightens too hard when it is nearly straight and too weakly when it is deeply bent. The neck turns about half as hard again as a woman's and pulls back about a fifth less. A wrist pulls too hard when it is curled and too little when it is bent back. We found no women's figures for swinging the thigh forward and back, so there the muscles were only brought down with the rest of the leg.
+- Between the second neck bone and the last, the neck bends 49 degrees, forward and back together. People in their twenties were measured at 68, give or take 17, so it is on the stiff side.
+- Muscles do not grow with use or fade without it.
 - Fingers, ribs and jaw are still unless you `start` with `fingers: true`, which is slower and cannot practise.
 - There are no working organs, hunger, tiredness or healing beyond soreness fading.
 - It is a teaching and play model. Do not use it for medical or safety decisions.
+
+## If you had it before version 0.4.0
+
+The muscles are different now: springy tendons, real speeds, and the strength of women instead of about twice that in the legs and two to five times that in the neck. Bodies you saved still open, but a pose that was only just held may now sink: of 78 poses we had saved and could hold, 52 still hold on the same signals. What a mind learnt in the old body will not fit any more, and needs practice again.
 
 ## Checks
 

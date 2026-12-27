@@ -2,7 +2,7 @@
 /* The body with its nerves and senses, in a world it can touch, see, hear and feel the weather of.
    Given: resting tone, a stretch reflex, real nerve delays, touch, pain, balance organs, sight, hearing, warmth and cold.
    Not given: any pose to aim for, any path, any rule for balance, any memory, and any idea of what is good or bad. That is for whoever lives in it. */
-const fs=require('fs'),path=require('path'),zlib=require('zlib'),{Flesh}=require('./flesh.js'),{Skin}=require('./skin.js'),World=require('./world.js');
+const fs=require('fs'),path=require('path'),zlib=require('zlib'),{Flesh}=require('./flesh.js'),{holds,BEARS}=require('./muscle.js'),{Skin}=require('./skin.js'),World=require('./world.js');
 const F=n=>new Float32Array(n),D=n=>new Float64Array(n),TY={u1:Uint8Array,i4:Int32Array,f4:Float32Array,f8:Float64Array};
 let whole=null,starts=null;
 const anatomy=()=>{if(whole)return whole;const m=JSON.parse(fs.readFileSync(path.join(__dirname,'anatomy.json'),'utf8')),z=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'anatomy.bin.gz'))),b=z.buffer.slice(z.byteOffset,z.byteOffset+z.length);whole={meta:m};for(const k in m.arrays){const[t,at,n]=m.arrays[k];whole[k]=new TY[t](b,at,n)}return whole};
@@ -25,7 +25,7 @@ const SAIL=[['Sternum',.18],['Pelvis',.12],['Skull',.05],['Femur',.07],['Tibia',
 
 class Body extends Flesh{
 constructor(opt={}){let o=anatomy();const small=opt.fingers?()=>false:j=>/finger|thumb|Jaw| rib /.test(j);if(!opt.fingers)o=still(o,/finger|thumb|Jaw| rib /);super(o);const s=this;s.fingers=!!opt.fingers;
-  s.tone=opt.tone??.02;s.kv=.075*(opt.reflex??2);s.gainu=.5;s.rnd=chance(opt.seed??(Math.random()*2**31|0));
+  s.tone=opt.tone??.02;s.kv=.075*(opt.reflex??2);s.gainu=(1-s.tone)/1.5;s.rnd=chance(opt.seed??(Math.random()*2**31|0));
   // strands are gathered into the muscles they belong to. A muscle that runs along the whole spine is told apart by height: 1 is the lowest part
   const names=[],at={},of=new Int16Array(s.nu).fill(-1),long={};s.units.forEach((k,i)=>(long[k]=long[k]||[]).push(i));const part=new Map();
   for(const k in long){const l=long[k],spinal=l.some(i=>{for(let e=s.es[i];e<s.es[i+1];e++)if(/^[STLC]\d*-/.test(s.joints[s.ej[e]]))return true;return false});const lev=i=>{let t=0,n=0;for(let e=s.es[i];e<s.es[i+1];e++){t+=s.head[s.child[s.ej[e]]*3+2];n++}return n?t/n:0},m=spinal&&l.length>5?Math.min(6,Math.round(l.length/3)):1;l.slice().sort((a,b)=>lev(a)-lev(b)||a-b).forEach((i,r)=>part.set(i,m>1?' '+(1+Math.floor(r*m/l.length)):''))}
@@ -40,7 +40,7 @@ constructor(opt={}){let o=anatomy();const small=opt.fingers?()=>false:j=>/finger
   s.spots=Array.from({length:n},(_,k)=>k<22?(k<11?'left ':'right ')+FOOT[k%11]:(s.bodySpots[k-22][7]>0?'left ':'right ')+s.bodySpots[k-22][6]);
   s.touch=D(n);s.now_touch=D(n);s.mine=[];s.near_=new Map();
   s.sf=D(n).fill(1);s.edge=D(n).fill(1);s.gr=D(n).fill(.9);s.th=D(n);s.sore=D(n);s.sharp=D(n);s.slowf=D(n);s.forces=[];s.thing=null;s.heard=F(3);
-  s.jl=s.js.length;s.jlimit=D(s.jl);s.js.forEach((j,i)=>s.jlimit[i]=.5*o.strain[j]);s.jsore=D(s.jl);s.jsharp=D(s.jl);s.jslow=D(s.jl);
+  s.jl=s.js.length;s.jlimit=D(s.jl);s.jback=D(s.jl).fill(1);s.js.forEach((j,i)=>{s.jlimit[i]=.5*o.strain[j];for(const[n,a,b]of BEARS)if(n.test(s.joints[j])){s.jlimit[i]=a;s.jback[i]=a/b}});s.jsore=D(s.jl);s.jsharp=D(s.jl);s.jslow=D(s.jl);
   // sight: 15 across by 9 down, 120 degrees wide, from well below to a little above. Each point carries how near and how bright the thing is
   s.nx=15;s.ny=9;s.rays=[];for(let j=0;j<s.ny;j++)for(let i=0;i<s.nx;i++){const a=(i-7)*8.5/57.3,e=(-52+j*9.5)/57.3;s.rays.push([Math.sin(a)*Math.cos(e),-Math.cos(a)*Math.cos(e),Math.sin(e)])}
   const g=s.si.Skull;s.eye=[-s.head[g*3],-0.0813-s.head[g*3+1],1.5464-s.head[g*3+2]];const nv=s.nx*s.ny;s.view=F(nv*2);s.saw=new Int16Array(nv);s.far=F(nv);
@@ -107,7 +107,7 @@ touched(a,b,x,y,z,F){const s=this,on=g=>{let l=s.near_.get(g);if(!l){const part=
 hurts(){const s=this,{ff,sf,edge,limit,sore,sharp,slowf,dt}=s,q=Math.exp(-dt/.25),h=dt/25;for(let k=0;k<s.all;k++){const o=k*3,f=(s.mode[k]?Math.hypot(ff[o],ff[o+1],ff[o+2])*edge[k]*(.35+.65*sf[k]):0)+.35*s.touch[k];slowf[k]+=(f-slowf[k])*dt/.25;
     const x=Math.max(f*.5/limit[k],slowf[k]/s.resting[k])/(1-.4*sore[k])-1,hit=x<=0?0:x>2?1:x/2,was=sharp[k];sharp[k]=Math.max(was*q,hit);sore[k]+=hit*dt*6*(1-sore[k])-sore[k]*h}
   // the same rule for the joints: a joint forced past its range pulls on its ligaments. Held there it hurts, a short jerk may be twice as hard, and afterwards it aches for a while
-  for(let i=0;i<s.js.length;i++){const j=s.js[i],f=s.kstop[j]*Math.abs(Math.min(s.q[j]-s.lim[j*2],0)+Math.max(s.q[j]-s.lim[j*2+1],0));s.jslow[i]+=(f-s.jslow[i])*dt/.25;const x=Math.max(f*.5,s.jslow[i])/(s.jlimit[i]*(1-.4*s.jsore[i]))-1,hit=x<=0?0:x>2?1:x/2;s.jsharp[i]=Math.max(s.jsharp[i]*q,hit);s.jsore[i]+=hit*dt*6*(1-s.jsore[i])-s.jsore[i]*h}}
+  for(let i=0;i<s.js.length;i++){const j=s.js[i],f=s.kstop[j]*Math.abs(Math.min(s.q[j]-s.lim[j*2],0)*s.jback[i]+Math.max(s.q[j]-s.lim[j*2+1],0));s.jslow[i]+=(f-s.jslow[i])*dt/.25;const x=Math.max(f*.5,s.jslow[i])/(s.jlimit[i]*(1-.4*s.jsore[i]))-1,hit=x<=0?0:x>2?1:x/2;s.jsharp[i]=Math.max(s.jsharp[i]*q,hit);s.jsore[i]+=hit*dt*6*(1-s.jsore[i])-s.jsore[i]*h}}
 /* ---------- balance organs, sight and hearing ---------- */
 /* in the head: a slow sense of which way is up, corrected by gravity, and a quick sense of turning. In a place with no weight there is no up to be corrected by */
 organ(dt){const s=this,{R,P,w}=s,b=s.si.Skull,B=b*9,o=s.earAt,E=s.inner,p=[0,1,2].map(i=>P[b*3+i]+R[B+i*3]*o[0]+R[B+i*3+1]*o[1]+R[B+i*3+2]*o[2]),into=v=>[0,1,2].map(i=>R[B+i]*v[0]+R[B+3+i]*v[1]+R[B+6+i]*v[2]);
@@ -151,8 +151,9 @@ get facts(){const s=this,F=s.floor,g=s.si.Sternum*3,k=s.si.Skull*3,sum=a=>{let t
 get lost(){const s=this;return!(s.P0[2]<30)||!(s.P0[2]>-1)||!isFinite(s.v[s.nj])}
 /* ---------- keeping a life, only when asked ---------- */
 keep(){const s=this,A={};for(const k of KEEP)A[k]=Array.from(s[k]);return{open_body:1,fingers:s.fingers,world:s.world,tick:s.tick,time:s.time,gust:s.gust,eff:s.eff,chance:s.rnd.at(),inner:s.inner,start:s.start,forces:s.forces,mine:s.mine,skin:s.skin.keep(),film:s.film_.map(f=>Array.from(f)),A}}
-static back(k,opt={}){if(!k||k.open_body!==1)throw new Error('that is not a saved body');const s=new Body({...opt,fingers:k.fingers,world:k.world});for(const n of KEEP){if(n==='touch'&&!k.A[n])continue;   // kept before the body could feel itself
-    if(!Array.isArray(k.A[n])||k.A[n].length!==s[n].length)throw new Error('the saved body does not fit: '+n);s[n].set(k.A[n])}s.film_.forEach((f,i)=>f.set(k.film[i]));Object.assign(s,{tick:k.tick,time:k.time,gust:k.gust,eff:k.eff,inner:JSON.parse(JSON.stringify(k.inner)),start:k.start.slice(),mine:JSON.parse(JSON.stringify(k.mine||[])),forces:JSON.parse(JSON.stringify(k.forces))});s.rnd.go(k.chance);s.skin.back(k.skin);s.mech();s.soles();s.look();return s}
+static back(k,opt={}){if(!k||k.open_body!==1)throw new Error('that is not a saved body');const s=new Body({...opt,fingers:k.fingers,world:k.world});for(const n of KEEP){if((n==='touch'||n==='tx'||n==='tu')&&!k.A[n])continue;   // kept before the body could feel itself
+    if(!Array.isArray(k.A[n])||k.A[n].length!==s[n].length)throw new Error('the saved body does not fit: '+n);s[n].set(k.A[n])}s.film_.forEach((f,i)=>f.set(k.film[i]));Object.assign(s,{tick:k.tick,time:k.time,gust:k.gust,eff:k.eff,inner:JSON.parse(JSON.stringify(k.inner)),start:k.start.slice(),mine:JSON.parse(JSON.stringify(k.mine||[])),forces:JSON.parse(JSON.stringify(k.forces))});s.rnd.go(k.chance);s.skin.back(k.skin);s.mech();if(!k.A.tx){for(let u=0;u<s.nu;u++)s.tx[u]=holds(s,u,s.a[u])[1];s.mech()}   // kept before it had tendons: they start where they would have settled
+    s.soles();s.look();return s}
 }
-const KEEP=['q','v','R0','P0','a','e','act','sent','sp1','ff','anchor','mode','gz','side','slide','sf','edge','gr','th','sore','sharp','slowf','jsore','jsharp','jslow','touch','view','heard','w','al','aP'];
+const KEEP=['q','v','R0','P0','a','e','act','sent','sp1','ff','anchor','mode','gz','side','slide','sf','edge','gr','th','sore','sharp','slowf','jsore','jsharp','jslow','touch','view','heard','w','al','aP','tx','tu'];
 module.exports={Body,chance,ways};
